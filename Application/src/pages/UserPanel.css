@@ -1,0 +1,599 @@
+.userpanel-page,
+.userpanel-page * {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+.userpanel-page {
+  --up-text: #f2f3f5;
+  --up-muted: #b3b5ba;
+  --up-card: rgba(72, 74, 80, 0.48);
+  --up-border: rgba(255, 255, 255, 0.16);
+  --up-input: rgba(20, 20, 22, 0.58);
+  --up-primary: #42536e;
+  --up-green: #22a04b;
+
+  min-height: 100vh;
+  font-family: "Vazirmatn", Tahoma, sans-serif;
+  color: var(--up-text);
+  text-align: right;
+  position: relative;
+}
+
+.userpanel-page a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.userpanel-page button,
+.userpanel-page input,
+.userpanel-page select {
+  font-family: inherit;
+}
+
+/* پس‌زمینه */
+.up-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(120% 90% at 0% 100%, #5a5a58 0%, #333331 45%, #161614 100%);
+}
+
+.up-glass {
+  background: var(--up-card);
+  border: 1px solid var(--up-border);
+  border-radius: 18px;
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(18px);
+}
+
+.up-muted {
+  color: var(--up-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* ===== نوار بالا ===== */
+.up-topbar {
+  border-bottom: 1px solid var(--up-border);
+  background: rgba(30, 31, 35, 0.62);
+  backdrop-filter: blur(14px);
+}
+
+.up-topbar-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.up-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.up-sign {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #f2f3f5;
+  color: #16171b;
+  font-family: "Inter", sans-serif;
+  font-size: 25px;
+  font-weight: 700;
+  box-shadow: 0 0 0 3px #16171b, 0 0 0 5px #f2f3f5;
+}
+
+.up-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.up-brand-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.up-brand-sub {
+  font-size: 12px;
+  color: var(--up-muted);
+}
+
+/* ===== دکمه‌ها ===== */
+.up-btn-outline,
+.up-btn-soft,
+.up-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--up-text);
+  cursor: pointer;
+  transition: background 0.2s, filter 0.2s, border-color 0.2s;
+}
+
+.up-btn-outline {
+  background: transparent;
+  border: 1px solid var(--up-border);
+}
+.up-btn-outline:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.up-btn-soft {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--up-border);
+}
+.up-btn-soft:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.up-btn-primary {
+  background: var(--up-primary);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.up-btn-primary:hover {
+  filter: brightness(1.12);
+}
+
+.up-full {
+  width: 100%;
+}
+
+/* ===== چیدمان اصلی ===== */
+.up-layout {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 28px 24px 48px;
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+/* ===== سایدبار ===== */
+.up-sidebar {
+  padding: 24px 20px;
+  position: sticky;
+  top: 24px;
+}
+
+.up-user-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--up-text);
+}
+
+.up-user-role {
+  color: var(--up-muted);
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.up-wallet-box {
+  margin-top: 16px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid rgba(34, 160, 75, 0.45);
+  border-radius: 12px;
+  background: rgba(34, 160, 75, 0.14);
+}
+
+.up-wallet-label {
+  font-size: 12px;
+  color: var(--up-muted);
+}
+
+.up-wallet-amount {
+  font-size: 16px;
+  font-weight: 700;
+  color: #4ade80;
+}
+
+.up-hours {
+  margin-top: 14px;
+  padding: 10px 12px;
+  text-align: center;
+  border: 1px solid var(--up-border);
+  border-radius: 10px;
+  background: var(--up-input);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.up-menu {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.up-menu a {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--up-muted);
+  transition: background 0.2s, color 0.2s;
+}
+
+.up-menu a:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--up-text);
+}
+
+.up-menu a.active {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--up-text);
+  font-weight: 600;
+}
+
+.up-dropdown-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 14px;
+  color: var(--up-muted);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.up-dropdown-btn:hover,
+.up-dropdown-btn.open {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--up-text);
+}
+
+.up-arrow {
+  transition: transform 0.2s;
+}
+
+.up-dropdown-btn.open .up-arrow {
+  transform: rotate(180deg);
+}
+
+.up-submenu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 14px;
+  margin-top: 2px;
+  border-right: 1px solid var(--up-border);
+}
+
+.up-submenu a {
+  font-size: 13px;
+  padding: 8px 10px;
+}
+
+.up-logout {
+  margin-top: 24px;
+}
+
+/* ===== محتوای اصلی ===== */
+.up-content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.up-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 24px;
+}
+
+.up-card {
+  padding: 24px;
+  min-width: 0;
+}
+
+.up-card h2 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 18px;
+  color: var(--up-text);
+}
+
+/* ===== رزرو فعال و QR Code ===== */
+.up-reserve-box {
+  padding: 16px;
+  border: 1px solid var(--up-border);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.up-badge {
+  display: inline-block;
+  width: fit-content;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: rgba(34, 160, 75, 0.3);
+  border: 1px solid rgba(34, 160, 75, 0.6);
+  color: #4ade80;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.up-reserve-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--up-muted);
+}
+
+.up-reserve-info strong {
+  color: var(--up-text);
+}
+
+.up-btn-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.up-btn-row > * {
+  flex: 1;
+}
+
+.up-qr-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 18px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(20, 20, 22, 0.45);
+  border: 1px solid var(--up-border);
+}
+
+.up-qr-box {
+  width: 96px;
+  height: 96px;
+  padding: 6px;
+  border-radius: 10px;
+  background: #ffffff;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.up-qr {
+  width: 84px !important;
+  height: 84px !important;
+  display: block;
+  shape-rendering: crispEdges;
+}
+
+.up-qr-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+/* ===== فرم پلاک خودرو (بزرگ‌تر و زیباتر) ===== */
+.up-plate-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.up-label {
+  font-size: 14px;
+  color: var(--up-muted);
+}
+
+.up-plate {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  height: 70px;
+  border: 3px solid #18181b;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffffff 0%, #eaecef 100%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 #ffffff;
+  overflow: hidden;
+}
+
+.up-plate-flag {
+  width: 46px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 0;
+  background: linear-gradient(180deg, #1d4ed8 0%, #1e3a8a 100%);
+  color: #ffffff;
+  font-family: "Inter", sans-serif;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.up-flag {
+  width: 24px;
+  height: 15px;
+  border-radius: 2px;
+  background: linear-gradient(#239f40 0 33%, #ffffff 33% 66%, #da0000 66%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.up-plate input,
+.up-plate select {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: #111827;
+  font-size: 28px;
+  font-weight: 800;
+  text-align: center;
+  outline: none;
+  transition: background 0.15s;
+}
+
+.up-plate input::placeholder {
+  color: #9ca3af;
+}
+
+.up-plate input:focus,
+.up-plate select:focus {
+  background: rgba(29, 78, 216, 0.09);
+}
+
+.up-plate .up-p2 { flex: 2; }
+.up-plate .up-p3 { flex: 3; }
+.up-plate .up-pl {
+  flex: 2.2;
+  font-size: 22px;
+  cursor: pointer;
+  appearance: none;
+  border-left: 1px dashed #cbd5e1;
+  border-right: 1px dashed #cbd5e1;
+}
+
+.up-plate-region {
+  flex: 2.2;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-left: 2.5px solid #18181b;
+  color: #111827;
+  padding: 2px 0;
+}
+
+.up-plate-region small {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.up-plate-region input {
+  width: 100%;
+  font-size: 24px;
+}
+
+.up-field {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--up-border);
+  border-radius: 10px;
+  background: var(--up-input);
+  color: var(--up-text);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.up-field::placeholder {
+  color: #8f939a;
+}
+
+.up-field:focus {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+/* ===== جدول تاریخچه ===== */
+.up-table-wrap {
+  overflow-x: auto;
+}
+
+.userpanel-page table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.userpanel-page thead tr {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.userpanel-page th {
+  padding: 14px 16px;
+  text-align: right;
+  font-weight: 700;
+  color: var(--up-muted);
+}
+
+.userpanel-page td {
+  padding: 14px 16px;
+  border-top: 1px solid var(--up-border);
+  color: var(--up-text);
+}
+
+.up-en {
+  font-family: "Inter", sans-serif;
+  font-weight: 600;
+}
+
+.up-paid {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: rgba(34, 160, 75, 0.25);
+  border: 1px solid rgba(34, 160, 75, 0.55);
+  color: #4ade80;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ===== واکنش‌گرا ===== */
+@media (max-width: 1024px) {
+  .up-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 860px) {
+  .up-layout {
+    grid-template-columns: 1fr;
+    padding: 20px 16px;
+  }
+  .up-sidebar {
+    position: static;
+  }
+}
+
+@media (max-width: 480px) {
+  .up-plate {
+    height: 60px;
+  }
+  .up-plate input {
+    font-size: 22px;
+  }
+  .up-plate-region input {
+    font-size: 20px;
+  }
+}.vehicle-list{display:flex;flex-direction:column;gap:8px;margin-top:16px}.vehicle-row{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--up-border);border-radius:10px;gap:10px}.vehicle-row span{display:flex;flex-direction:column;gap:3px}.vehicle-row small{color:var(--up-muted)}.vehicle-row button{border:0;border-radius:8px;padding:7px 12px;color:#fecaca;background:#7f1d1d;cursor:pointer}
+.reservation-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.reservation-form label{display:flex;flex-direction:column;gap:7px;font-size:13px}.reservation-form select{height:42px;border-radius:9px;border:1px solid var(--up-border);background:var(--up-input);color:var(--up-text);padding:8px}.reservation-form select option{color:#111}.spot-picker,.reservation-form>.up-muted,.reservation-form>button{grid-column:1/-1}.user-spots{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px;margin-top:10px}.user-spot{padding:10px 3px;border-radius:8px;border:1px solid var(--up-border);background:#555;color:#eee;font-size:12px;cursor:pointer}.user-spot.free{background:rgba(34,160,75,.22);border-color:#22a04b}.user-spot.occupied{background:rgba(217,54,54,.22);border-color:#d93636}.user-spot.reserved{background:rgba(234,179,8,.2);border-color:#d6a64d}.user-spot.repair{background:rgba(100,116,139,.25);border-color:#64748b}.user-spot:disabled{opacity:.55;cursor:not-allowed}.user-spot.selected{outline:3px solid #60a5fa;outline-offset:1px}.reservation-form button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:700px){.reservation-form{grid-template-columns:1fr}.user-spots{grid-template-columns:repeat(5,minmax(0,1fr))}}
