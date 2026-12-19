@@ -53,9 +53,11 @@ Parking-Reservation/
 │   ├── ERD.png
 │   └── Database-Documentation.md
 │
-├── Backend/
 │
-├── Frontend/
+├── Application/
+│   ├── public/...
+│   ├── src/...
+│   └── ...
 │
 └── README.md
 ```
@@ -63,8 +65,7 @@ Parking-Reservation/
 ### توضیح پوشه‌ها
 
 - **Database:** شامل فایل SQL، نمودار ارتباط جداول (ERD) و مستندات طراحی دیتابیس است.
-- **Backend:** کدهای مربوط به منطق سمت سرور و APIها در این قسمت قرار می‌گیرند.
-- **Frontend:** کدهای مربوط به رابط کاربری سامانه در این قسمت قرار می‌گیرند.
+- **Application:** کدهای مربوط به سامانه در این قسمت قرار می‌گیرند.
 
 ## پایگاه داده (Database)
 
