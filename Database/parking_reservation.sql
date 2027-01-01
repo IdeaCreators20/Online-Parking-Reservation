@@ -1,220 +1,117 @@
--- MySQL dump 10.13  Distrib 8.0.36, for Linux (x86_64)
---
--- Host: localhost    Database: DD_Parking_Reservation
--- ------------------------------------------------------
--- Server version	8.4.13-0ubuntu0.26.04.2
+CREATE DATABASE IF NOT EXISTS parastn CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE parastn;
+SET FOREIGN_KEY_CHECKS=0;
+DROP TABLE IF EXISTS traffic;
+DROP TABLE IF EXISTS wallet_transactions;
+DROP TABLE IF EXISTS payments;
+DROP TABLE IF EXISTS reservations;
+DROP TABLE IF EXISTS vehicles;
+DROP TABLE IF EXISTS wallets;
+DROP TABLE IF EXISTS tariffs;
+DROP TABLE IF EXISTS parking_spaces;
+DROP TABLE IF EXISTS users;
+SET FOREIGN_KEY_CHECKS=1;
 
-/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
-/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!50503 SET NAMES utf8 */;
-/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
-/*!40103 SET TIME_ZONE='+00:00' */;
-/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
-/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
-/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
-/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+CREATE TABLE users (
+ user_id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL,
+ phone VARCHAR(20) NOT NULL UNIQUE, username VARCHAR(40) NOT NULL UNIQUE,
+ password_hash VARCHAR(255) NOT NULL, role ENUM('USER','ADMIN') NOT NULL DEFAULT 'USER',
+ is_active BOOLEAN NOT NULL DEFAULT TRUE, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
 
---
--- Table structure for table `admins`
---
+CREATE TABLE parking_spaces (
+ space_id INT AUTO_INCREMENT PRIMARY KEY, space_code VARCHAR(20) NOT NULL UNIQUE,
+ status ENUM('AVAILABLE','RESERVED','OCCUPIED','OUT_OF_SERVICE') NOT NULL DEFAULT 'AVAILABLE',
+ note VARCHAR(255) NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
 
-DROP TABLE IF EXISTS `admins`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `admins` (
-  `admin_id` int NOT NULL AUTO_INCREMENT,
-  `full_name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `email` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `password_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `phone` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `role` enum('SUPER_ADMIN','MANAGER','STAFF') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'STAFF',
-  `is_active` tinyint(1) NOT NULL DEFAULT '1',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`admin_id`),
-  UNIQUE KEY `email` (`email`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
+CREATE TABLE vehicles (
+ vehicle_id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, plate VARCHAR(30) NOT NULL,
+ model VARCHAR(80) NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_vehicle_user_plate(user_id,plate),
+ CONSTRAINT fk_vehicles_user FOREIGN KEY(user_id) REFERENCES users(user_id) ON DELETE RESTRICT
+) ENGINE=InnoDB;
 
---
--- Table structure for table `customers`
---
+CREATE TABLE tariffs (
+ tariff_id INT AUTO_INCREMENT PRIMARY KEY, first_hour_price DECIMAL(12,2) NOT NULL,
+ additional_hour_price DECIMAL(12,2) NOT NULL, effective_from DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ effective_until DATETIME NULL, is_active BOOLEAN NOT NULL DEFAULT TRUE,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT chk_tariff_first CHECK(first_hour_price>0),
+ CONSTRAINT chk_tariff_additional CHECK(additional_hour_price>=0)
+) ENGINE=InnoDB;
 
-DROP TABLE IF EXISTS `customers`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `customers` (
-  `customer_id` int NOT NULL AUTO_INCREMENT,
-  `full_name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `email` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `password_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `phone` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `is_active` tinyint(1) NOT NULL DEFAULT '1',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`customer_id`),
-  UNIQUE KEY `email` (`email`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
+CREATE TABLE reservations (
+ reservation_id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, vehicle_id INT NOT NULL,
+ space_id INT NOT NULL, tariff_id INT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ reserved_at DATETIME NULL, expires_at DATETIME NULL, actual_entry DATETIME NULL, actual_exit DATETIME NULL,
+ entry_by_admin_id INT NULL, exit_by_admin_id INT NULL,
+ first_hour_price DECIMAL(12,2) NOT NULL, additional_hour_price DECIMAL(12,2) NOT NULL,
+ final_cost DECIMAL(12,2) NULL,
+ status ENUM('PENDING_PAYMENT','RESERVED','OCCUPIED','COMPLETED','EXPIRED','CANCELLED') NOT NULL DEFAULT 'PENDING_PAYMENT',
+ active_space_id INT GENERATED ALWAYS AS (CASE WHEN status IN ('PENDING_PAYMENT','RESERVED','OCCUPIED') THEN space_id ELSE NULL END) STORED,
+ active_user_id INT GENERATED ALWAYS AS (CASE WHEN status IN ('PENDING_PAYMENT','RESERVED','OCCUPIED') THEN user_id ELSE NULL END) STORED,
+ updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_one_active_reservation_per_space(active_space_id), UNIQUE KEY uq_one_active_reservation_per_user(active_user_id), KEY idx_reservation_user(user_id),
+ CONSTRAINT fk_res_user FOREIGN KEY(user_id) REFERENCES users(user_id) ON DELETE RESTRICT,
+ CONSTRAINT fk_res_vehicle FOREIGN KEY(vehicle_id) REFERENCES vehicles(vehicle_id) ON DELETE RESTRICT,
+ CONSTRAINT fk_res_space FOREIGN KEY(space_id) REFERENCES parking_spaces(space_id) ON DELETE RESTRICT,
+ CONSTRAINT fk_res_tariff FOREIGN KEY(tariff_id) REFERENCES tariffs(tariff_id) ON DELETE RESTRICT,
+ CONSTRAINT fk_res_entry_admin FOREIGN KEY(entry_by_admin_id) REFERENCES users(user_id) ON DELETE RESTRICT,
+ CONSTRAINT fk_res_exit_admin FOREIGN KEY(exit_by_admin_id) REFERENCES users(user_id) ON DELETE RESTRICT,
+ CONSTRAINT chk_res_prices CHECK(first_hour_price>=0 AND additional_hour_price>=0),
+ CONSTRAINT chk_res_final_cost CHECK(final_cost IS NULL OR final_cost>=0)
+) ENGINE=InnoDB;
 
---
--- Table structure for table `parking_spaces`
---
+CREATE TABLE wallets (
+ wallet_id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL UNIQUE,
+ balance DECIMAL(12,2) NOT NULL DEFAULT 0, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ CONSTRAINT fk_wallet_user FOREIGN KEY(user_id) REFERENCES users(user_id) ON DELETE RESTRICT,
+ CONSTRAINT chk_wallet_balance CHECK(balance>=0)
+) ENGINE=InnoDB;
 
-DROP TABLE IF EXISTS `parking_spaces`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `parking_spaces` (
-  `space_id` int NOT NULL AUTO_INCREMENT,
-  `space_code` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `location` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `status` enum('AVAILABLE','RESERVED','OCCUPIED','OUT_OF_SERVICE') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'AVAILABLE',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`space_id`),
-  UNIQUE KEY `space_code` (`space_code`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
+CREATE TABLE payments (
+ payment_id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, reservation_id INT NULL,
+ amount DECIMAL(12,2) NOT NULL, payment_type ENUM('INITIAL','FINAL','TOPUP') NOT NULL,
+ payment_method ENUM('GATEWAY','WALLET') NOT NULL DEFAULT 'GATEWAY',
+ payment_status ENUM('PENDING','SUCCESS','FAILED','CANCELLED') NOT NULL DEFAULT 'PENDING',
+ gateway_reference VARCHAR(255) NULL UNIQUE, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ paid_at DATETIME NULL,
+ CONSTRAINT fk_payment_user FOREIGN KEY(user_id) REFERENCES users(user_id) ON DELETE RESTRICT,
+ CONSTRAINT fk_payment_reservation FOREIGN KEY(reservation_id) REFERENCES reservations(reservation_id) ON DELETE RESTRICT,
+ CONSTRAINT chk_payment_amount CHECK(amount>0),
+ CONSTRAINT chk_payment_reservation CHECK((payment_type='TOPUP' AND reservation_id IS NULL) OR (payment_type IN ('INITIAL','FINAL') AND reservation_id IS NOT NULL)),
+ CONSTRAINT chk_topup_gateway CHECK(payment_type<>'TOPUP' OR payment_method='GATEWAY')
+) ENGINE=InnoDB;
 
---
--- Table structure for table `payments`
---
+CREATE TABLE wallet_transactions (
+ transaction_id INT AUTO_INCREMENT PRIMARY KEY, wallet_id INT NOT NULL, payment_id INT NULL UNIQUE,
+ transaction_type ENUM('DEPOSIT','PAYMENT','REFUND','ADJUSTMENT') NOT NULL,
+ amount DECIMAL(12,2) NOT NULL, balance_after DECIMAL(12,2) NOT NULL,
+ transaction_status ENUM('SUCCESS','FAILED','PENDING') NOT NULL DEFAULT 'SUCCESS',
+ description VARCHAR(255) NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_wt_wallet FOREIGN KEY(wallet_id) REFERENCES wallets(wallet_id) ON DELETE RESTRICT,
+ CONSTRAINT fk_wt_payment FOREIGN KEY(payment_id) REFERENCES payments(payment_id) ON DELETE RESTRICT,
+ CONSTRAINT chk_wt_amount CHECK(amount>0)
+) ENGINE=InnoDB;
 
-DROP TABLE IF EXISTS `payments`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `payments` (
-  `payment_id` int NOT NULL AUTO_INCREMENT,
-  `reservation_id` int DEFAULT NULL,
-  `amount` decimal(12,2) NOT NULL,
-  `payment_type` enum('INITIAL','FINAL','TOPUP') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `payment_method` enum('GATEWAY','WALLET') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'GATEWAY',
-  `payment_status` enum('PENDING','SUCCESS','FAILED','CANCELLED') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDING',
-  `gateway_reference` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `paid_at` datetime DEFAULT NULL,
-  PRIMARY KEY (`payment_id`),
-  UNIQUE KEY `gateway_reference` (`gateway_reference`),
-  KEY `fk_payments_reservations` (`reservation_id`),
-  CONSTRAINT `fk_payments_reservations` FOREIGN KEY (`reservation_id`) REFERENCES `reservations` (`reservation_id`) ON DELETE RESTRICT,
-  CONSTRAINT `chk_payment_amount` CHECK ((`amount` > 0)),
-  CONSTRAINT `chk_payment_reservation` CHECK ((((`payment_type` = _utf8mb4'TOPUP') and (`reservation_id` is null)) or ((`payment_type` in (_utf8mb4'INITIAL',_utf8mb4'FINAL')) and (`reservation_id` is not null)))),
-  CONSTRAINT `chk_topup_method` CHECK (((`payment_type` <> _utf8mb4'TOPUP') or (`payment_method` = _utf8mb4'GATEWAY')))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
+CREATE TABLE traffic (
+ traffic_id INT AUTO_INCREMENT PRIMARY KEY, reservation_id INT NOT NULL UNIQUE,
+ entry_at DATETIME NOT NULL, exit_at DATETIME NULL, cost DECIMAL(12,2) NULL,
+ status ENUM('OPEN','CLOSED') NOT NULL DEFAULT 'OPEN',
+ CONSTRAINT fk_traffic_reservation FOREIGN KEY(reservation_id) REFERENCES reservations(reservation_id) ON DELETE RESTRICT
+) ENGINE=InnoDB;
 
---
--- Table structure for table `reservations`
---
-
-DROP TABLE IF EXISTS `reservations`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `reservations` (
-  `reservation_id` int NOT NULL AUTO_INCREMENT,
-  `customer_id` int NOT NULL,
-  `space_id` int NOT NULL,
-  `tariff_id` int NOT NULL,
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `reserved_at` datetime DEFAULT NULL,
-  `expires_at` datetime DEFAULT NULL,
-  `actual_entry` datetime DEFAULT NULL,
-  `actual_exit` datetime DEFAULT NULL,
-  `entry_by_admin_id` int DEFAULT NULL,
-  `exit_by_admin_id` int DEFAULT NULL,
-  `first_hour_price` decimal(12,2) NOT NULL,
-  `additional_hour_price` decimal(12,2) NOT NULL,
-  `final_cost` decimal(12,2) DEFAULT NULL,
-  `status` enum('PENDING_PAYMENT','RESERVED','OCCUPIED','EXPIRED','COMPLETED','CANCELLED') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDING_PAYMENT',
-  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`reservation_id`),
-  KEY `fk_reservations_customers` (`customer_id`),
-  KEY `fk_reservations_spaces` (`space_id`),
-  KEY `fk_reservations_tariffs` (`tariff_id`),
-  KEY `fk_reservations_entry_admin` (`entry_by_admin_id`),
-  KEY `fk_reservations_exit_admin` (`exit_by_admin_id`),
-  CONSTRAINT `fk_reservations_customers` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`customer_id`) ON DELETE RESTRICT,
-  CONSTRAINT `fk_reservations_entry_admin` FOREIGN KEY (`entry_by_admin_id`) REFERENCES `admins` (`admin_id`) ON DELETE RESTRICT,
-  CONSTRAINT `fk_reservations_exit_admin` FOREIGN KEY (`exit_by_admin_id`) REFERENCES `admins` (`admin_id`) ON DELETE RESTRICT,
-  CONSTRAINT `fk_reservations_spaces` FOREIGN KEY (`space_id`) REFERENCES `parking_spaces` (`space_id`) ON DELETE RESTRICT,
-  CONSTRAINT `fk_reservations_tariffs` FOREIGN KEY (`tariff_id`) REFERENCES `tariffs` (`tariff_id`) ON DELETE RESTRICT,
-  CONSTRAINT `chk_reservation_final_cost` CHECK (((`final_cost` is null) or (`final_cost` >= 0))),
-  CONSTRAINT `chk_reservation_prices` CHECK (((`first_hour_price` >= 0) and (`additional_hour_price` >= 0)))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Table structure for table `tariffs`
---
-
-DROP TABLE IF EXISTS `tariffs`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `tariffs` (
-  `tariff_id` int NOT NULL AUTO_INCREMENT,
-  `first_hour_price` decimal(12,2) NOT NULL,
-  `additional_hour_price` decimal(12,2) NOT NULL,
-  `effective_from` datetime NOT NULL,
-  `effective_until` datetime DEFAULT NULL,
-  `is_active` tinyint(1) NOT NULL DEFAULT '1',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`tariff_id`),
-  CONSTRAINT `chk_additional_hour_price` CHECK ((`additional_hour_price` >= 0)),
-  CONSTRAINT `chk_first_hour_price` CHECK ((`first_hour_price` >= 0))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Table structure for table `wallet_transactions`
---
-
-DROP TABLE IF EXISTS `wallet_transactions`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `wallet_transactions` (
-  `transaction_id` int NOT NULL AUTO_INCREMENT,
-  `wallet_id` int NOT NULL,
-  `payment_id` int DEFAULT NULL,
-  `transaction_type` enum('DEPOSIT','PAYMENT','REFUND','ADJUSTMENT') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `amount` decimal(12,2) NOT NULL,
-  `balance_after` decimal(12,2) DEFAULT NULL,
-  `transaction_status` enum('PENDING','SUCCESS','FAILED') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDING',
-  `description` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`transaction_id`),
-  UNIQUE KEY `payment_id` (`payment_id`),
-  KEY `fk_wallet_transactions_wallets` (`wallet_id`),
-  CONSTRAINT `fk_wallet_transactions_payments` FOREIGN KEY (`payment_id`) REFERENCES `payments` (`payment_id`) ON DELETE RESTRICT,
-  CONSTRAINT `fk_wallet_transactions_wallets` FOREIGN KEY (`wallet_id`) REFERENCES `wallets` (`wallet_id`) ON DELETE RESTRICT,
-  CONSTRAINT `chk_wallet_transaction_amount` CHECK ((`amount` > 0))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Table structure for table `wallets`
---
-
-DROP TABLE IF EXISTS `wallets`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `wallets` (
-  `wallet_id` int NOT NULL AUTO_INCREMENT,
-  `customer_id` int NOT NULL,
-  `balance` decimal(12,2) NOT NULL DEFAULT '0.00',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`wallet_id`),
-  UNIQUE KEY `customer_id` (`customer_id`),
-  CONSTRAINT `fk_wallets_customers` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`customer_id`) ON DELETE RESTRICT,
-  CONSTRAINT `chk_wallet_balance` CHECK ((`balance` >= 0))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
-
-/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
-/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
-/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
-/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
-
--- Dump completed on 2026-11-19 23:14:07
+INSERT INTO parking_spaces(space_code,status) VALUES
+('P01','AVAILABLE'),('P02','AVAILABLE'),('P03','AVAILABLE'),('P04','AVAILABLE'),('P05','AVAILABLE'),
+('P06','AVAILABLE'),('P07','AVAILABLE'),('P08','AVAILABLE'),('P09','AVAILABLE'),('P10','AVAILABLE'),
+('P11','AVAILABLE'),('P12','AVAILABLE'),('P13','AVAILABLE'),('P14','AVAILABLE'),('P15','AVAILABLE'),
+('P16','AVAILABLE'),('P17','AVAILABLE'),('P18','AVAILABLE'),('P19','AVAILABLE'),('P20','AVAILABLE'),
+('P21','AVAILABLE'),('P22','AVAILABLE'),('P23','AVAILABLE'),('P24','AVAILABLE'),('P25','AVAILABLE'),
+('P26','AVAILABLE'),('P27','AVAILABLE'),('P28','AVAILABLE'),('P29','AVAILABLE'),('P30','AVAILABLE'),
+('P31','AVAILABLE'),('P32','AVAILABLE'),('P33','AVAILABLE'),('P34','AVAILABLE'),('P35','AVAILABLE'),
+('P36','AVAILABLE'),('P37','AVAILABLE'),('P38','AVAILABLE'),('P39','AVAILABLE'),('P40','AVAILABLE'),
+('P41','AVAILABLE'),('P42','AVAILABLE'),('P43','AVAILABLE'),('P44','AVAILABLE'),('P45','AVAILABLE'),
+('P46','AVAILABLE'),('P47','AVAILABLE'),('P48','AVAILABLE'),('P49','AVAILABLE'),('P50','AVAILABLE');
+INSERT INTO tariffs(first_hour_price,additional_hour_price,effective_from,is_active) VALUES(50000,30000,NOW(),TRUE);

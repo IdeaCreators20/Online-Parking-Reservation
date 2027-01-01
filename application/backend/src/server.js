@@ -1,0 +1,36 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import dotenv from 'dotenv';
+import { checkDatabase } from './config/database.js';
+import authRoutes from './routes/auth.routes.js';
+import parkingRoutes from './routes/parking.routes.js';
+import vehicleRoutes from './routes/vehicle.routes.js';
+import reservationRoutes from './routes/reservation.routes.js';
+import walletRoutes from './routes/wallet.routes.js';
+import paymentRoutes from './routes/payment.routes.js';
+import ReservationService from './services/ReservationService.js';
+dotenv.config();
+const app=express();
+app.use(helmet());
+app.use(cors({origin:(process.env.CLIENT_ORIGIN||'http://localhost:5173').split(','),credentials:true}));
+app.use(express.json({limit:'1mb'}));
+app.get('/api/health',(req,res)=>res.json({success:true,message:'Parastn API is running'}));
+app.use('/api/auth',authRoutes);
+app.use('/api/parking',parkingRoutes);
+app.use('/api/vehicles',vehicleRoutes);
+app.use('/api/reservations',reservationRoutes);
+app.use('/api/wallet',walletRoutes);
+app.use('/api/payments',paymentRoutes);
+app.use((req,res)=>res.status(404).json({success:false,message:'مسیر موردنظر پیدا نشد.'}));
+app.use((err,req,res,next)=>{
+  console.error(err);
+  const status=err.statusCode|| (err.code==='ER_DUP_ENTRY'?409:500);
+  const message=err.code==='ER_DUP_ENTRY'?'این اطلاعات قبلاً ثبت شده است.':(status===500?'خطای داخلی سرور.':err.message);
+  res.status(status).json({success:false,message});
+});
+const port=Number(process.env.PORT||5000);
+checkDatabase().then(()=>{
+  app.listen(port,()=>console.log(`Parastn API listening on http://localhost:${port}`));
+  setInterval(()=>ReservationService.expireReservations().catch(console.error),30_000);
+}).catch(error=>{console.error('Database connection failed:',error.message);process.exit(1);});

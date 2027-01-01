@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import ReservationController from '../controllers/ReservationController.js';
+import { authenticate,requireAdmin } from '../middleware/auth.js';
+import { asyncHandler } from '../utils/errors.js';
+const router=Router(); router.use(authenticate);
+router.get('/',ReservationController.getReservations);
+router.post('/',ReservationController.createReservation);
+router.patch('/:id/cancel',ReservationController.cancelReservation);
+router.patch('/:id/entry',requireAdmin,ReservationController.registerEntry);
+router.patch('/:id/exit',requireAdmin,ReservationController.registerExit);
+export default router;

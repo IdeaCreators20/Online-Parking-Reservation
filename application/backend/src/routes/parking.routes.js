@@ -1,0 +1,12 @@
+import { Router } from 'express';
+import ParkingController from '../controllers/ParkingController.js';
+import { authenticate,requireAdmin } from '../middleware/auth.js';
+const router=Router();
+router.use(authenticate);
+router.get('/spaces',ParkingController.getSpaces);
+router.get('/spaces/available',ParkingController.getAvailableSpaces);
+router.patch('/spaces/:id',requireAdmin,ParkingController.updateSpaceStatus);
+router.get('/tariffs',ParkingController.getTariffs);
+router.post('/tariffs',requireAdmin,ParkingController.updateTariff);
+router.get('/traffic',requireAdmin,ParkingController.getTraffic);
+export default router;
